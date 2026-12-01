@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">InfoBox</string>
+    <string name="nfc_service_desc">InfoBox 碰一碰名片</string>
+    <string name="nfc_aid_desc">InfoBox 名片交换</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<host-apdu-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/nfc_service_desc"
+    android:requireDeviceUnlock="true">
+    <aid-group
+        android:description="@string/nfc_aid_desc"
+        android:category="other">
+        <!-- "INFOBOX" in hex; proprietary AID for the card APDU protocol. -->
+        <aid-filter android:name="F0494E464F424F58" />
+    </aid-group>
+</host-apdu-service>

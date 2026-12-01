@@ -1,0 +1,27 @@
+.task
+.wails
+bin
+frontend/dist
+frontend/node_modules
+frontend/frontend
+*.syso
+*.exe
+*.log
+
+# Android build outputs and local machine config
+build/android/.gradle/
+build/android/app/build/
+build/android/local.properties
+build/android/app/src/main/jniLibs/
+build/android/overlay.json
+build/android/gen/
+build/javac-out/
+
+# Signing material must never be committed
+*.jks
+*.keystore
+*.p12
+
+# OS noise
+.DS_Store
+Thumbs.db

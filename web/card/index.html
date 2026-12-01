@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#07080d" />
+<title>InfoBox 名片</title>
+<style>
+  :root{
+    --bg:#07080d;--panel:rgba(255,255,255,.055);--border:rgba(255,255,255,.11);
+    --text:#f4f6fb;--muted:#8d93a8;--faint:#5d6377;--violet:#7c5cff;--cyan:#22d3ee;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  body{display:flex;justify-content:center;padding:28px 16px 48px;
+    background:
+      radial-gradient(120% 60% at 10% -10%,rgba(124,92,255,.3),transparent 60%),
+      radial-gradient(90% 50% at 110% 10%,rgba(34,211,238,.16),transparent 55%),
+      linear-gradient(180deg,#0b0d15,#07080d 60%,#06070b)}
+  .wrap{width:100%;max-width:440px}
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:20px;color:var(--muted);font-size:12px;letter-spacing:.4px}
+  .mark{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;
+    background:linear-gradient(135deg,var(--violet),#4f46e5 55%,var(--cyan));color:#fff;font-size:14px}
+  .card{position:relative;overflow:hidden;border:1px solid var(--border);border-radius:28px;
+    padding:24px 20px 20px;
+    background:radial-gradient(120% 100% at 100% 0%,rgba(124,92,255,.2),transparent 55%),
+      linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.028));
+    box-shadow:0 24px 70px rgba(0,0,0,.45)}
+  .top{display:flex;align-items:center;gap:14px}
+  .avatar{display:grid;place-items:center;width:64px;height:64px;border-radius:22px;
+    border:1px solid rgba(255,255,255,.2);background:linear-gradient(135deg,#2b2f45,#171a26);
+    font-size:24px;font-weight:600;overflow:hidden;flex:none}
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  h1{margin:0;font-size:22px;letter-spacing:-.3px}
+  .bio{margin:6px 0 0;color:var(--muted);font-size:12.5px;line-height:1.6}
+  .sig{display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:2px 8px;border-radius:999px;
+    border:1px solid rgba(52,211,153,.28);background:rgba(52,211,153,.12);color:#6ee7b7;font-size:9.5px}
+  .radar{margin:18px 0 4px;display:grid;place-items:center}
+  svg{max-width:280px;width:100%}
+  .section{margin:20px 0 10px;color:var(--muted);font-size:11px;letter-spacing:.3px}
+  .links{display:grid;gap:9px}
+  .platform{display:flex;align-items:center;gap:11px;padding:12px 13px;border-radius:16px;
+    border:1px solid var(--border);background:var(--panel);color:var(--text);text-decoration:none}
+  .platform:active{background:rgba(255,255,255,.1)}
+  .icon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;
+    font-size:13px;font-weight:600;color:#fff;flex:none}
+  .meta{flex:1;min-width:0}
+  .meta b{display:block;font-size:12.5px;font-weight:500}
+  .meta span{display:block;margin-top:2px;color:var(--faint);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .arrow{color:var(--faint)}
+  .wechat{display:flex;gap:8px;margin-top:10px}
+  .wechat button{flex:1;min-height:42px;border-radius:13px;border:1px solid var(--border);
+    background:rgba(255,255,255,.06);color:var(--text);font-size:12.5px}
+  .wechat button.primary{background:linear-gradient(120deg,#a78bfa,#7c5cff,#6366f1);color:#0b0716;border:0;font-weight:600}
+  .hint{margin-top:16px;padding:13px 14px;border-radius:15px;border:1px solid var(--border);
+    background:var(--panel);color:var(--muted);font-size:11px;line-height:1.65}
+  .hint b{color:var(--text)}
+  .footer{margin-top:18px;text-align:center;color:var(--faint);font-size:10px;line-height:1.7}
+  .empty{display:grid;place-items:center;gap:12px;padding:70px 16px;text-align:center;color:var(--muted)}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,14px);padding:10px 16px;border-radius:12px;
+    border:1px solid rgba(255,255,255,.18);background:rgba(20,23,34,.96);font-size:12px;opacity:0;
+    pointer-events:none;transition:.2s}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><div class="mark">碰</div><span>INFOBOX · 社交名片</span></div>
+  <div id="root"></div>
+  <div class="footer">名片数据只存在于这个链接的 # 片段中，不会上传服务器。</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  const root = document.getElementById('root');
+  const toastEl = document.getElementById('toast');
+  const PLATFORMS = {
+    wechat:      { name:'微信', short:'微', color:'#07C160', kind:'wechat' },
+    weibo:       { name:'微博', short:'博', color:'#E6162D' },
+    douyin:      { name:'抖音', short:'抖', color:'#FE2C55' },
+    kuaishou:    { name:'快手', short:'快', color:'#FF4906' },
+    x:           { name:'X',    short:'X',  color:'#0F1419' },
+    xiaohongshu: { name:'小红书', short:'红', color:'#FF2442' },
+    bilibili:    { name:'哔哩哔哩', short:'B', color:'#00A1D6' }
+  };
+
+  function b64bytes(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    const bin = atob(s);
+    return Uint8Array.from(bin, c => c.charCodeAt(0));
+  }
+
+  function b64url(s) {
+    return new TextDecoder().decode(b64bytes(s));
+  }
+
+  async function decodeD(s) {
+    s = decodeURIComponent(s);
+    if (s.startsWith('z')) {
+      if (typeof DecompressionStream === 'undefined') {
+        throw new Error('这个浏览器太旧，无法解压名片');
+      }
+      const stream = new Blob([b64bytes(s.slice(1))]).stream()
+        .pipeThrough(new DecompressionStream('gzip'));
+      return JSON.parse(await new Response(stream).text());
+    }
+    return JSON.parse(b64url(s));
+  }
+
+  async function payload() {
+    const h = location.hash || '';
+    const q = location.search || '';
+    let m = h.match(/[#&]d=([^&]+)/) || q.match(/[?&]d=([^&]+)/);
+    if (!m) return null;
+    return decodeD(m[1]);
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+  }
+
+  function deepLink(key, id) {
+    switch (key) {
+      case 'weibo': return 'sinaweibo://userinfo?uid=' + encodeURIComponent(id);
+      case 'douyin': return 'snssdk1128://user/profile/' + encodeURIComponent(id);
+      case 'kuaishou': return 'kwai://profile/' + encodeURIComponent(id);
+      case 'x': return 'twitter://user?screen_name=' + encodeURIComponent(String(id).replace(/^@/, ''));
+      case 'xiaohongshu': return 'xhsdiscover://user/' + encodeURIComponent(id);
+      case 'bilibili': return 'bilibili://space/' + encodeURIComponent(id);
+      default: return '';
+    }
+  }
+
+  function webLink(key, id) {
+    switch (key) {
+      case 'weibo': return 'https://m.weibo.cn/u/' + encodeURIComponent(id);
+      case 'douyin': return 'https://www.douyin.com/user/' + encodeURIComponent(id);
+      case 'kuaishou': return 'https://www.kuaishou.com/profile/' + encodeURIComponent(id);
+      case 'x': return 'https://x.com/' + encodeURIComponent(String(id).replace(/^@/, ''));
+      case 'xiaohongshu': return 'https://www.xiaohongshu.com/user/profile/' + encodeURIComponent(id);
+      case 'bilibili': return 'https://space.bilibili.com/' + encodeURIComponent(id);
+      default: return '';
+    }
+  }
+
+  function radar(tags) {
+    const size = 280, cx = size / 2, cy = size / 2, r = size * 0.34, n = 6;
+    const rows = (tags || []).slice(0, n);
+    while (rows.length < n) rows.push({ name: '', value: 0 });
+    const pt = (i, v) => {
+      const a = -Math.PI / 2 + i * Math.PI * 2 / n;
+      const d = r * Math.max(0, Math.min(100, v)) / 100;
+      return [cx + Math.cos(a) * d, cy + Math.sin(a) * d];
+    };
+    const poly = vals => vals.map((v, i) => pt(i, v).map(x => x.toFixed(1)).join(',')).join(' ');
+    let s = `<svg viewBox="0 0 ${size} ${size}" aria-label="兴趣雷达">`;
+    [25, 50, 75, 100].forEach(l => {
+      s += `<polygon points="${poly(Array(n).fill(l))}" fill="none" stroke="rgba(255,255,255,.09)"/>`;
+    });
+    for (let i = 0; i < n; i++) {
+      const [x, y] = pt(i, 100);
+      s += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(255,255,255,.08)"/>`;
+    }
+    const vals = rows.map(t => t.value);
+    s += `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a78bfa" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity=".18"/></linearGradient></defs>`;
+    s += `<polygon points="${poly(vals)}" fill="url(#g)" stroke="#a78bfa" stroke-width="1.8"/>`;
+    rows.forEach((t, i) => {
+      const [x, y] = pt(i, t.value);
+      if (t.name) s += `<circle cx="${x}" cy="${y}" r="2.3" fill="#e9d5ff"/>`;
+      const a = -Math.PI / 2 + i * Math.PI * 2 / n;
+      const lx = cx + Math.cos(a) * (r + 20), ly = cy + Math.sin(a) * (r + 20);
+      const anchor = Math.abs(Math.cos(a)) < .2 ? 'middle' : Math.cos(a) > 0 ? 'start' : 'end';
+      s += `<text x="${lx}" y="${ly + 3.5}" text-anchor="${anchor}" fill="#a9b0c6" font-size="10">${esc(t.name || '—')}</text>`;
+    });
+    return s + '</svg>';
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); showToast('已复制'); return; }
+    catch (e) {}
+    try {
+      const el = document.createElement('textarea');
+      el.value = text; el.style.position = 'fixed'; el.style.opacity = '0';
+      document.body.appendChild(el); el.select(); document.execCommand('copy'); el.remove();
+      showToast('已复制');
+    } catch (e) { showToast('复制失败，请长按选择'); }
+  }
+
+  function render(p) {
+    if (!p || !p.n) {
+      root.innerHTML = `<div class="empty"><div style="font-size:34px">◎</div>
+        <b>这张链接里没有名片</b>
+        <div style="font-size:12px;line-height:1.7">请让朋友重新分享一次，或检查链接是否被截断。</div></div>`;
+      return;
+    }
+    const accounts = p.ac || [];
+    const tags = p.t || [];
+    const initial = (p.n || '?').slice(0, 1).toUpperCase();
+    const avatar = p.a && /^https?:/i.test(p.a)
+      ? `<img src="${esc(p.a)}" alt="" onerror="this.remove()">` : esc(initial);
+
+    let links = '';
+    accounts.forEach(a => {
+      const info = PLATFORMS[a.platform];
+      if (!info) return;
+      if (info.kind === 'wechat') {
+        links += `<div class="platform" style="cursor:default">
+          <div class="icon" style="background:${info.color}">${info.short}</div>
+          <div class="meta"><b>${info.name}</b><span>微信号：${esc(a.id)}</span></div>
+          <button class="arrow" style="background:none;border:0;color:#cbd2e6;font-size:11px"
+            onclick="window.__copy('${esc(a.id)}')">复制</button>
+        </div>`;
+        links += `<div class="wechat">
+          <button class="primary" onclick="window.__open('weixin://dl/scan')">打开微信扫一扫</button>
+          <button onclick="window.__copyWx('${esc(a.id)}')">复制微信号</button>
+        </div>`;
+        return;
+      }
+      const deep = deepLink(a.platform, a.id);
+      const web = webLink(a.platform, a.id);
+      links += `<a class="platform" href="${esc(web)}" target="_blank" rel="noopener"
+        onclick="window.__tryDeep(event,'${esc(deep)}','${esc(web)}')">
+        <div class="icon" style="background:${info.color}">${info.short}</div>
+        <div class="meta"><b>${info.name}</b><span>${esc(a.label || a.id)}</span></div>
+        <span class="arrow">›</span></a>`;
+    });
+
+    root.innerHTML = `
+      <div class="card">
+        <div class="top">
+          <div class="avatar">${avatar}</div>
+          <div style="min-width:0">
+            <h1>${esc(p.n)}</h1>
+            ${p.b ? `<p class="bio">${esc(p.b)}</p>` : ''}
+            ${p.sig ? `<span class="sig">含签名 · 请在 App 内验证</span>` : `<span class="sig" style="border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.1);color:#fcd34d">未签名</span>`}
+          </div>
+        </div>
+        ${tags.length ? `<div class="radar">${radar(tags)}</div>` : ''}
+        <div class="section">找到 TA 的平台</div>
+        <div class="links">${links || '<div class="hint">对方还没有绑定平台账号。</div>'}</div>
+        ${p.w ? `<div class="hint">微信不开放个人主页。请复制微信号，或在微信里搜索添加。</div>` : ''}
+      </div>`;
+  }
+
+  window.__copy = copy;
+  window.__copyWx = copy;
+  window.__open = function (url) { location.href = url; };
+  window.__tryDeep = function (ev, deep, web) {
+    if (!deep) return;
+    ev.preventDefault();
+    const start = Date.now();
+    location.href = deep;
+    setTimeout(() => {
+      if (Date.now() - start < 1600 && document.visibilityState === 'visible') {
+        location.href = web;
+      }
+    }, 900);
+  };
+
+  payload().then(render).catch(function () { render(null); });
+})();
+</script>
+</body>
+</html>
